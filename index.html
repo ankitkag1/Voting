@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Society Voting</title>
+</head>
+<body>
+  <h2>Housing Society Voting</h2>
+
+  <div id="step1">
+    <label>Enter your flat code:</label><br>
+    <input id="code" /><button id="enterBtn">Enter</button>
+    <p id="enterMsg"></p>
+  </div>
+
+  <div id="step2" style="display:none">
+    <p>OTP sent to registered email. Enter OTP:</p>
+    <input id="otp" /><button id="verifyBtn">Verify</button>
+    <p id="verifyMsg"></p>
+  </div>
+
+  <div id="step3" style="display:none">
+    <p>Cast your vote:</p>
+    <label><input type="radio" name="choice" value="yes" checked> Yes</label><br>
+    <label><input type="radio" name="choice" value="no"> No</label><br>
+    <button id="castBtn">Cast Vote</button>
+    <p id="castMsg"></p>
+  </div>
+
+<script>
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwKv6PImgDf-YT4l-t0IsATIe1mjxP2wmAg6Y2ozmePLX4Vxp-tDC_zDQ4kNhiJ2JsbNw/exec'; // from Apps Script deployment
+
+let verificationId = null;
+let ballotToken = null;
+
+document.getElementById('enterBtn').onclick = async () => {
+  const code = document.getElementById('code').value.trim();
+  if(!code) return alert('Enter code');
+  const res = await fetch(WEB_APP_URL + '?action=enterCode', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({code})
+  });
+  const j = await res.json();
+  document.getElementById('enterMsg').innerText = JSON.stringify(j);
+  if(j.ok){ verificationId = j.verificationId; document.getElementById('step1').style.display='none'; document.getElementById('step2').style.display='block'; }
+};
+
+document.getElementById('verifyBtn').onclick = async () => {
+  const otp = document.getElementById('otp').value.trim();
+  if(!otp) return alert('Enter OTP');
+  const res = await fetch(WEB_APP_URL + '?action=verifyOtp', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({verificationId, otp})
+  });
+  const j = await res.json();
+  document.getElementById('verifyMsg').innerText = JSON.stringify(j);
+  if(j.ok){ ballotToken = j.token; document.getElementById('step2').style.display='none'; document.getElementById('step3').style.display='block'; }
+};
+
+document.getElementById('castBtn').onclick = async () => {
+  const choice = document.querySelector('input[name=choice]:checked').value;
+  const res = await fetch(WEB_APP_URL + '?action=castVote', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({token: ballotToken, choices: {choice}})
+  });
+  const j = await res.json();
+  document.getElementById('castMsg').innerText = JSON.stringify(j);
+  if(j.ok){ document.getElementById('step3').innerHTML = '<strong>Thanks — your vote recorded.</strong>'; }
+};
+</script>
+</body>
+</html>
